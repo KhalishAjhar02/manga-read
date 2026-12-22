@@ -158,6 +158,7 @@ async function removeChapter(i){
 /* ---------- pembaca ---------- */
 function revoke(){ urls.forEach(u=>u&&URL.revokeObjectURL(u)); urls=[]; }
 async function openChapter(i){
+  if(!cur) history.pushState({reader:1},""); // tambah riwayat agar tombol back menutup pembaca, bukan browser
   cur=lib[i]; revoke(); toast("Memuat halaman…",1500);
   const list=[];
   for(let k=0;k<cur.count;k++){ const b=await sget(`pg:${cur.id}:${k}`); list.push(b?URL.createObjectURL(b):""); }
@@ -199,11 +200,16 @@ function updateBar(){
 }
 function jump(d){ const i=lib.indexOf(cur)+d; if(i>=0&&i<lib.length) openChapter(i); }
 function toggleUI(){ $("reader").classList.toggle("ui-off"); }
-function closeReader(){
+function closeUI(){
   revoke(); cur=null; $("pages").innerHTML="";
   $("reader").classList.add("hidden"); $("library").classList.remove("hidden"); $("hdr").classList.remove("hidden");
   render();
 }
+function closeReader(){
+  if(history.state&&history.state.reader) history.back(); // popstate di bawah yang menutup pembaca
+  else closeUI();
+}
+window.addEventListener("popstate",()=>{ if(cur) closeUI(); });
 let lastTop=0;
 window.addEventListener("scroll",()=>{
   if(!cur) return;
