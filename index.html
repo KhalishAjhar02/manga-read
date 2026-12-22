@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pembaca Manga Pribadi</title>
+<meta name="claude:search" content="Pembaca manga pribadi di browser. Pengguna mengunggah gambar halaman atau file CBZ/ZIP sendiri, lalu membacanya per chapter dalam mode scroll vertikal. Data disimpan di browser ini sehingga tetap ada setelah halaman dibuka lagi. Mirip pembaca komik offline.">
+<link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAD6klEQVR42s2XT2gUWRDGf6+7M4FkoiEelqxjMKCCF/8EhBwERTzsuiCIokRRhEQQ7yLk6tWjF8GLkEtAPLp70JN6EtSDxLAEBZGEZECMO3GM0z3fHur1dGcyMRN20Two5k2/6vpefVWv6rWjzSFwQAjgIF5DJ/LTxIHasevaBA4cJE3Pe4Gi/1tx8KlpPQTq623ErQMepsCCrcBvwO/AEPAr0O1Vl4BZ4AXwJ/CXg8VmGxsa3gMERcG44L1Abcp7/04xb2sj4JH/PSqYyhmOBTVBIqg3SeLX4pz+lOBoU360DT7mjcobrm+Agbp/R97GWFubyNE+mns53gBws8Q5J0a/G44c+OEccPIfwNXkRCI43HITAicIBN2CGYHkXKwg0LrSCjQMTVYyIW+722O5Vt6P52Ku/1lSm+N5TCdwzhZ6gL+BX3BO9PcHRBHEceuECT2Lc3Omk1rp6oLjx6FahcePoV5P36j7ujMP7HHwj8Dls/6cnDO6CgVpelpaXtaaI46lxUVp507zMIrsd/duW//4UerslA9ncyjOpacifyz+sGcICYpF2/3Nm7C8nKudzuTKFSiVWtRWB0kClQoEQYtcRx5rEsz7xCfEkKcoQIKODnj3DmZn4cIFo1mCQgEePoTnz2HHjjzFNvr6LDy9vbBli4UiG4HHGPKYSeQj1wv0r+oPhYJ5lMY53UAcW6xXmA5Md/9+Ggzu3QsLC7aWJHnb/cBWB59SjorASouSefLsGZTL8PWrhaJchidPoFZjlb4Ep09nYTp71p65VT2vK9dJQVASVH2y1BVF0vy89OaNdP68JdXMjPTypc1v3JAmJ20+MJAl2aFDUq0mLSxInz+bDAxktSEr51VBKY0JQAX40jKhqlWj/OJFOHLEWKhWs2MYhmaysxNu37a8vn4d7t6Fnh64c8cfwno+Kb94zEYVdILX3pOkwcD0tHTmTHbs4tjmV69KExM27+sz7+7ft/+vXhkjpZIdRUm6dy9lIPEYr1PcALswyF8m5AuGeZ0mHsCDB3DrFkxMmGe7dsG3bzA8DI8eWezLZRgZMf0PH+DyZfP80iV4+hT27KkDIgxfeMywdSGKIqlalZaWzMN9+7I4HzuWFaOpKenkSZu/fSsdPGg6QZD1glOnpErFZHAwlnNSR0ejEKV3PgQ9gjlBXUGQaHRUGhvLankQWLXbtk26dk0aGZEGB23txAlp+/Z8sq2cHzggDQ8n3vacL/sN7PWb0Vpdr3mtlV62oZpncXxVS27ZjqMobtT3vDhnTERRBhiG+XrfapOx123djn/6hWRTXMk2xaV0U1zLf/SHyU//NNvcH6c/4vP8X74Gs6p2Ou+1AAAAAElFTkSuQmCC">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top" id="hdr">
+  <h1><img class="app-ico" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAD6klEQVR42s2XT2gUWRDGf6+7M4FkoiEelqxjMKCCF/8EhBwERTzsuiCIokRRhEQQ7yLk6tWjF8GLkEtAPLp70JN6EtSDxLAEBZGEZECMO3GM0z3fHur1dGcyMRN20Two5k2/6vpefVWv6rWjzSFwQAjgIF5DJ/LTxIHasevaBA4cJE3Pe4Gi/1tx8KlpPQTq623ErQMepsCCrcBvwO/AEPAr0O1Vl4BZ4AXwJ/CXg8VmGxsa3gMERcG44L1Abcp7/04xb2sj4JH/PSqYyhmOBTVBIqg3SeLX4pz+lOBoU360DT7mjcobrm+Agbp/R97GWFubyNE+mns53gBws8Q5J0a/G44c+OEccPIfwNXkRCI43HITAicIBN2CGYHkXKwg0LrSCjQMTVYyIW+722O5Vt6P52Ku/1lSm+N5TCdwzhZ6gL+BX3BO9PcHRBHEceuECT2Lc3Omk1rp6oLjx6FahcePoV5P36j7ujMP7HHwj8Dls/6cnDO6CgVpelpaXtaaI46lxUVp507zMIrsd/duW//4UerslA9ncyjOpacifyz+sGcICYpF2/3Nm7C8nKudzuTKFSiVWtRWB0kClQoEQYtcRx5rEsz7xCfEkKcoQIKODnj3DmZn4cIFo1mCQgEePoTnz2HHjjzFNvr6LDy9vbBli4UiG4HHGPKYSeQj1wv0r+oPhYJ5lMY53UAcW6xXmA5Md/9+Ggzu3QsLC7aWJHnb/cBWB59SjorASouSefLsGZTL8PWrhaJchidPoFZjlb4Ep09nYTp71p65VT2vK9dJQVASVH2y1BVF0vy89OaNdP68JdXMjPTypc1v3JAmJ20+MJAl2aFDUq0mLSxInz+bDAxktSEr51VBKY0JQAX40jKhqlWj/OJFOHLEWKhWs2MYhmaysxNu37a8vn4d7t6Fnh64c8cfwno+Kb94zEYVdILX3pOkwcD0tHTmTHbs4tjmV69KExM27+sz7+7ft/+vXhkjpZIdRUm6dy9lIPEYr1PcALswyF8m5AuGeZ0mHsCDB3DrFkxMmGe7dsG3bzA8DI8eWezLZRgZMf0PH+DyZfP80iV4+hT27KkDIgxfeMywdSGKIqlalZaWzMN9+7I4HzuWFaOpKenkSZu/fSsdPGg6QZD1glOnpErFZHAwlnNSR0ejEKV3PgQ9gjlBXUGQaHRUGhvLankQWLXbtk26dk0aGZEGB23txAlp+/Z8sq2cHzggDQ8n3vacL/sN7PWb0Vpdr3mtlV62oZpncXxVS27ZjqMobtT3vDhnTERRBhiG+XrfapOx123djn/6hWRTXMk2xaV0U1zLf/SHyU//NNvcH6c/4vP8X74Gs6p2Ou+1AAAAAElFTkSuQmCC" alt="">Pembaca Manga</h1>
+  <label class="upl" for="fileIn">＋ Unggah</label>
+  <input type="file" id="fileIn" accept="image/*,.cbz,.zip" multiple hidden>
+</header>
+
+<main id="library">
+  <div id="dropzone" class="empty">
+    <div class="ico">📚</div>
+    <h2>Belum ada komik</h2>
+    <p>Unggah gambar halaman atau file .cbz / .zip dari perangkat Anda. Komik tersimpan di browser ini.</p>
+    <label class="upl" for="fileIn">＋ Unggah komik pertama</label>
+  </div>
+  <div class="lib-head hidden" id="libHead"><b>Koleksi</b><span id="count"></span></div>
+  <div class="grid" id="grid"></div>
+</main>
+
+<section id="reader" class="hidden">
+  <div id="scroller"><div id="pages" class="pages"></div></div>
+  <div class="rtop">
+    <button class="ghost sm" id="btnBack" aria-label="Kembali">←</button>
+    <div class="title" id="rTitle"></div>
+    <span class="pg" id="pageNo"></span>
+  </div>
+  <div class="rbot">
+    <div class="progress"><i id="barFill"></i></div>
+    <div class="row">
+      <button class="ghost" id="prevCh" aria-label="Chapter sebelumnya">« Ch</button>
+      <button class="ghost" id="nextCh" aria-label="Chapter berikutnya">Ch »</button>
+    </div>
+  </div>
+</section>
+<div id="toast" role="status"></div>
+<script src="javascript.js"></script>
+</body>
+</html>
