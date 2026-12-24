@@ -84,7 +84,8 @@ main{max-width:1040px;margin:0 auto;padding:16px 14px calc(40px + var(--safe-b))
 .dlg-acts button{min-width:96px}
 .list-box{max-width:420px;max-height:80dvh}
 .chlist{display:flex;flex-direction:column;gap:6px;overflow:auto;max-height:58dvh}
-.chlist button{display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left;background:var(--panel2);color:var(--text);border:1px solid var(--line);font-weight:500;min-height:48px}
-.chlist button.cur{border-color:var(--accent)}
-.chlist button span:last-child{font-size:12px;color:var(--muted);white-space:nowrap}
-.chlist button span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.chlist .chrow{display:flex;gap:6px;align-items:stretch}
+.chlist .chopen{flex:1;display:flex;align-items:center;text-align:left;background:var(--panel2);color:var(--text);border:1px solid var(--line);font-weight:500;min-height:48px;min-width:0}
+.chlist .chopen.cur{border-color:var(--accent)}
+.chlist .chdel{min-width:76px;background:var(--panel2);color:var(--muted);border:1px solid var(--line);font-size:13px}
+.chlist .chdel.armed{background:var(--danger);color:#fff;border-color:var(--danger)}
