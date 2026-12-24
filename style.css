@@ -39,6 +39,7 @@ main{max-width:1040px;margin:0 auto;padding:16px 14px calc(40px + var(--safe-b))
 .thumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
 .thumb .ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:40px;font-weight:800;color:rgba(255,255,255,.3)}
 .pbar{position:absolute;left:0;right:0;bottom:0;height:4px;background:rgba(0,0,0,.45);z-index:1}
+.thumb .cov{position:absolute;top:6px;right:6px;z-index:2;min-height:32px;padding:0 9px;font-size:12px;border-radius:9px;background:rgba(13,15,19,.8);color:var(--text);border:1px solid var(--line);font-weight:600}
 .pbar i{display:block;height:100%;background:var(--accent)}
 .info{padding:10px 10px 10px;display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}
 .info h3{margin:0;font-size:14px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word;border-radius:6px;outline:none}
@@ -81,3 +82,9 @@ main{max-width:1040px;margin:0 auto;padding:16px 14px calc(40px + var(--safe-b))
 .dlg-box select,.dlg-box input{font:inherit;font-size:15px;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 10px;width:100%}
 .dlg-acts{display:flex;gap:8px;justify-content:flex-end}
 .dlg-acts button{min-width:96px}
+.list-box{max-width:420px;max-height:80dvh}
+.chlist{display:flex;flex-direction:column;gap:6px;overflow:auto;max-height:58dvh}
+.chlist button{display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left;background:var(--panel2);color:var(--text);border:1px solid var(--line);font-weight:500;min-height:48px}
+.chlist button.cur{border-color:var(--accent)}
+.chlist button span:last-child{font-size:12px;color:var(--muted);white-space:nowrap}
+.chlist button span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
