@@ -35,13 +35,13 @@ function loadJSZip(){
     document.head.append(s);
   });
 }
-async function addChapter(blobs,title){
+async function addChapter(blobs,title,series,num){
   const id=uid();
   for(let i=0;i<blobs.length;i++) await sset(`pg:${id}:${i}`,blobs[i]);
-  lib.push({id,title,count:blobs.length,added:new Date().toLocaleDateString("id-ID")});
+  lib.push({id,title,count:blobs.length,added:new Date().toLocaleDateString("id-ID"),series,num});
   await sset("library",lib);
 }
-async function addArchive(file){
+async function addArchive(file,series,num){
   const Z=await loadJSZip();
   const zip=await Z.loadAsync(file);
   const entries=Object.values(zip.files)
@@ -53,24 +53,63 @@ async function addArchive(file){
     const ext=z.name.split(".").pop().toLowerCase();
     blobs.push(new Blob([await z.async("arraybuffer")],{type:MIME[ext]||"image/jpeg"}));
   }
-  await addChapter(blobs,stripExt(file.name));
+  await addChapter(blobs,`${series} ${num}`,series,num);
 }
-async function handleFiles(files){
-  const ok=files.filter(f=>isImg(f)||/\.(cbz|zip)$/i.test(f.name));
-  if(!ok.length) return toast("Tidak ada file yang dikenali. Pakai gambar, .cbz, atau .zip.",4000);
+/* unggah: file dikelompokkan ke satu seri; setiap gambar lepas/arsip jadi satu chapter dengan nomor berurutan */
+async function handleFiles(files,series,start){
   navigator.storage?.persist?.().catch(()=>{});
-  const imgs=ok.filter(isImg).sort(nat), arcs=ok.filter(f=>!isImg(f));
+  const imgs=files.filter(isImg).sort(nat), arcs=files.filter(f=>!isImg(f)).sort(nat);
+  let n=start;
   try{
-    if(imgs.length) await addChapter(imgs, imgs.length===1?stripExt(imgs[0].name):`${stripExt(imgs[0].name)} (${imgs.length} hal)`);
-    for(const a of arcs){ toast(`Membaca ${a.name}…`,8000); await addArchive(a); }
+    if(imgs.length){ await addChapter(imgs,`${series} ${n}`,series,n); n++; }
+    for(const a of arcs){ toast(`Membaca ${a.name}…`,8000); await addArchive(a,series,n); n++; }
     toast(`Tersimpan. Total ${lib.length} chapter.`);
   }catch(err){ toast("Gagal: "+err.message,4000); }
   render();
 }
-$("fileIn").onchange=e=>{ handleFiles([...e.target.files]); e.target.value=""; };
+/* dialog pilih seri & nomor chapter sebelum unggah */
+let pending=[];
+function seriesMax(){ // nama seri -> nomor chapter tertinggi
+  const m=new Map();
+  for(const c of lib){ const s=seriesOf(c), n=chapNum(c)??0; m.set(s,Math.max(m.get(s)??0,n)); }
+  return m;
+}
+function askUpload(files){
+  const ok=files.filter(f=>isImg(f)||/\.(cbz|zip)$/i.test(f.name));
+  if(!ok.length) return toast("Tidak ada file yang dikenali. Pakai gambar, .cbz, atau .zip.",4000);
+  pending=ok;
+  $("upSeries").innerHTML=`<option value="">＋ Seri baru</option>`+[...seriesMax().keys()].map(s=>`<option value="${esc(s)}">${esc(s)}</option>`).join("");
+  $("upSeries").value="";
+  $("upInfo").textContent=`${ok.length} file akan diunggah.`;
+  onSeriesChange();
+  $("dlgUp").classList.remove("hidden");
+}
+function onSeriesChange(){
+  const v=$("upSeries").value, isNew=v==="";
+  $("upNewWrap").classList.toggle("hidden",!isNew);
+  if(isNew){
+    const base=pending[0]?stripExt(pending[0].name):"";
+    $("upNewName").value=seriesOf({title:base});
+    $("upNum").value=chapNum({title:base})??1;
+  }else{
+    $("upNum").value=Math.floor(seriesMax().get(v))+1;
+  }
+}
+$("upSeries").onchange=onSeriesChange;
+$("upCancel").onclick=()=>{ pending=[]; $("dlgUp").classList.add("hidden"); };
+$("upOk").onclick=()=>{
+  let series=$("upSeries").value;
+  if(series===""){ series=$("upNewName").value.trim(); if(!series) return toast("Isi nama seri dulu."); }
+  const start=parseFloat($("upNum").value);
+  if(!(start>=0)) return toast("Nomor chapter harus angka.");
+  const files=pending; pending=[];
+  $("dlgUp").classList.add("hidden");
+  handleFiles(files,series,start);
+};
+$("fileIn").onchange=e=>{ askUpload([...e.target.files]); e.target.value=""; };
 ["dragenter","dragover"].forEach(t=>window.addEventListener(t,e=>{e.preventDefault();$("dropzone").classList.add("over");}));
 window.addEventListener("dragleave",e=>{if(!e.relatedTarget)$("dropzone").classList.remove("over");});
-window.addEventListener("drop",e=>{e.preventDefault();$("dropzone").classList.remove("over");handleFiles([...e.dataTransfer.files]);});
+window.addEventListener("drop",e=>{e.preventDefault();$("dropzone").classList.remove("over");askUpload([...e.dataTransfer.files]);});
 
 /* ---------- perpustakaan ---------- */
 function render(){
@@ -158,7 +197,6 @@ async function removeChapter(i){
 /* ---------- pembaca ---------- */
 function revoke(){ urls.forEach(u=>u&&URL.revokeObjectURL(u)); urls=[]; }
 async function openChapter(i){
-  if(!cur) history.pushState({reader:1},""); // tambah riwayat agar tombol back menutup pembaca, bukan browser
   cur=lib[i]; revoke(); toast("Memuat halaman…",1500);
   const list=[];
   for(let k=0;k<cur.count;k++){ const b=await sget(`pg:${cur.id}:${k}`); list.push(b?URL.createObjectURL(b):""); }
@@ -195,21 +233,39 @@ function updateBar(){
   $("pageNo").textContent=`${idx+1} / ${cur.count}`;
   const pos=paged?idx/Math.max(1,cur.count-1):window.scrollY/Math.max(1,document.documentElement.scrollHeight-innerHeight);
   $("barFill").style.width=(Math.min(1,Math.max(0,pos))*100)+"%";
-  const i=lib.indexOf(cur);
-  $("prevCh").disabled=i<=0; $("nextCh").disabled=i>=lib.length-1;
+  const list=sameSeries(), p=list.findIndex(x=>x.c===cur);
+  $("prevCh").disabled=p<=0; $("nextCh").disabled=p<0||p>=list.length-1;
 }
-function jump(d){ const i=lib.indexOf(cur)+d; if(i>=0&&i<lib.length) openChapter(i); }
+/* seri: judul tanpa nomor chapter di belakang, mis. "Judul ch 12" -> seri "Judul", chapter 12 */
+const SER_RE=/[\s\-_#.]*(?:(?:ch|chap|chapter|ep|episode|vol|volume)\.?\s*)?#?\d+(?:\.\d+)?\s*$/i;
+function seriesOf(c){
+  if(c.series) return c.series; // seri yang dipilih saat unggah
+  const t=(c.title||"").trim(); const s=t.replace(SER_RE,"").trim(); return s||t;
+}
+function chapNum(c){
+  if(typeof c.num==="number") return c.num;
+  const m=(c.title||"").match(/(\d+(?:\.\d+)?)\s*$/); return m?parseFloat(m[1]):null;
+}
+/* chapter lain dalam seri yang sama, urut nomor chapter (jika tidak ada nomor, urut unggah) */
+function sameSeries(){
+  if(!cur) return [];
+  const s=seriesOf(cur);
+  return lib.map((c,i)=>({c,i})).filter(x=>seriesOf(x.c)===s).sort((a,b)=>{
+    const na=chapNum(a.c), nb=chapNum(b.c);
+    if(na!==null&&nb!==null&&na!==nb) return na-nb;
+    return a.i-b.i;
+  });
+}
+function jump(d){
+  const list=sameSeries(), p=list.findIndex(x=>x.c===cur)+d;
+  if(p>=0&&p<list.length) openChapter(list[p].i);
+}
 function toggleUI(){ $("reader").classList.toggle("ui-off"); }
-function closeUI(){
+function closeReader(){
   revoke(); cur=null; $("pages").innerHTML="";
   $("reader").classList.add("hidden"); $("library").classList.remove("hidden"); $("hdr").classList.remove("hidden");
   render();
 }
-function closeReader(){
-  if(history.state&&history.state.reader) history.back(); // popstate di bawah yang menutup pembaca
-  else closeUI();
-}
-window.addEventListener("popstate",()=>{ if(cur) closeUI(); });
 let lastTop=0;
 window.addEventListener("scroll",()=>{
   if(!cur) return;
