@@ -72,3 +72,12 @@ main{max-width:1040px;margin:0 auto;padding:16px 14px calc(40px + var(--safe-b))
 /* notifikasi */
 #toast{position:fixed;left:50%;bottom:calc(20px + var(--safe-b));transform:translate(-50%,20px);background:#2a2f3d;color:var(--text);padding:10px 16px;border-radius:12px;font-size:14px;max-width:calc(100% - 32px);box-shadow:0 8px 24px rgba(0,0,0,.4);opacity:0;pointer-events:none;transition:.25s;z-index:50;text-align:center}
 #toast.show{opacity:1;transform:translate(-50%,0)}
+
+/* dialog unggah */
+.dlg{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px}
+.dlg-box{width:100%;max-width:380px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:12px}
+.dlg-box h2{margin:0;font-size:17px}
+.dlg-box label{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--muted)}
+.dlg-box select,.dlg-box input{font:inherit;font-size:15px;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 10px;width:100%}
+.dlg-acts{display:flex;gap:8px;justify-content:flex-end}
+.dlg-acts button{min-width:96px}
