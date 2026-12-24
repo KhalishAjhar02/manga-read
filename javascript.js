@@ -83,6 +83,7 @@ function askUpload(files){
   $("upInfo").textContent=`${ok.length} file akan diunggah.`;
   onSeriesChange();
   $("dlgUp").classList.remove("hidden");
+  ensureEntry();
 }
 function onSeriesChange(){
   const v=$("upSeries").value, isNew=v==="";
@@ -96,7 +97,7 @@ function onSeriesChange(){
   }
 }
 $("upSeries").onchange=onSeriesChange;
-$("upCancel").onclick=()=>{ pending=[]; $("dlgUp").classList.add("hidden"); };
+$("upCancel").onclick=()=>{ pending=[]; $("dlgUp").classList.add("hidden"); leaveEntry(); };
 $("upOk").onclick=()=>{
   let series=$("upSeries").value;
   if(series===""){ series=$("upNewName").value.trim(); if(!series) return toast("Isi nama seri dulu."); }
@@ -104,6 +105,7 @@ $("upOk").onclick=()=>{
   if(!(start>=0)) return toast("Nomor chapter harus angka.");
   const files=pending; pending=[];
   $("dlgUp").classList.add("hidden");
+  leaveEntry();
   handleFiles(files,series,start);
 };
 $("fileIn").onchange=e=>{ askUpload([...e.target.files]); e.target.value=""; };
@@ -229,6 +231,22 @@ async function removeSeries(s){
   await sset("library",lib);
   render(); toast(`"${s}" dihapus (${list.length} chapter).`);
 }
+/* hapus satu chapter; seri tetap ada selama masih punya chapter lain */
+async function removeChapter(i){
+  const c=lib[i], s=seriesOf(c);
+  if(cur===c) closeReader(); // tutup pembaca jika chapter ini sedang dibuka
+  for(let k=0;k<c.count;k++) await sdel(`pg:${c.id}:${k}`);
+  lib.splice(i,1);
+  delete prog[c.id];
+  const rest=seriesChapters(s);
+  if(prog["s:"+s]===c.id){ if(rest.length) prog["s:"+s]=rest[0].c.id; else delete prog["s:"+s]; }
+  saveProg();
+  if(!rest.length) await sdel("cv:"+s); // seri kosong: cover ikut dihapus
+  await sset("library",lib);
+  render();
+  if(rest.length) showChapterList(s); else { $("dlgList").classList.add("hidden"); leaveEntry(); }
+  toast("Chapter dihapus.");
+}
 /* cover: pilih gambar untuk seri; memilih lagi akan mengganti cover */
 let coverFor=null;
 $("coverIn").onchange=async e=>{
@@ -241,6 +259,26 @@ $("coverIn").onchange=async e=>{
   render();
 };
 
+/* ---------- tombol kembali (HP/Android): tutup lapisan paling atas dulu ---------- */
+// Pembaca dan daftar/dialog yang terbuka menambah satu entri riwayat, supaya tombol kembali
+// menutupnya alih-alih keluar dari halaman.
+let histDepth=0;
+const isOpen=()=>!$("reader").classList.contains("hidden")||!$("dlgList").classList.contains("hidden")||!$("dlgUp").classList.contains("hidden");
+function ensureEntry(){
+  if(!isOpen()||histDepth>0) return;
+  try{ history.pushState({mr:1},""); histDepth=1; }catch(e){}
+}
+function leaveEntry(){ // dipanggil saat semua lapisan tertutup lewat tombol: buang entri riwayat
+  if(!isOpen()&&histDepth===1) history.back();
+}
+window.addEventListener("popstate",()=>{
+  histDepth=0;
+  if(!$("dlgUp").classList.contains("hidden")){ pending=[]; $("dlgUp").classList.add("hidden"); }
+  else if(!$("dlgList").classList.contains("hidden")) $("dlgList").classList.add("hidden");
+  else if(!$("reader").classList.contains("hidden")) closeReader();
+  ensureEntry(); // jika masih ada lapisan lain yang terbuka, pasang kembali entri riwayatnya
+});
+
 /* ---------- pembaca ---------- */
 function revoke(){ urls.forEach(u=>u&&URL.revokeObjectURL(u)); urls=[]; }
 async function openChapter(i){
@@ -252,6 +290,7 @@ async function openChapter(i){
   idx=Math.max(0,Math.min(cur.count-1,prog[cur.id]||0));
   $("hdr").classList.add("hidden"); $("library").classList.add("hidden");
   $("reader").classList.remove("hidden","ui-off");
+  ensureEntry();
   const cn=chapNum(cur);
   $("rTitle").textContent=cn==null?seriesOf(cur):`${seriesOf(cur)} · Chapter ${cn}`;
   renderPages();
@@ -310,18 +349,28 @@ function showChapterList(s){
   $("listTitle").textContent=s;
   $("listItems").innerHTML=list.length?list.map(({c,i},k)=>{
     const n=chapNum(c)??k+1; // nomor chapter; jika tidak ada, pakai urutan dalam seri
-    return `<button data-i="${i}"${c===cur?' class="cur"':""}><span>Chapter ${esc(n)}</span></button>`;
+    return `<div class="chrow"><button class="chopen${c===cur?" cur":""}" data-i="${i}"><span>Chapter ${esc(n)}</span></button><button class="chdel" data-del="${i}" aria-label="Hapus Chapter ${esc(n)}">Hapus</button></div>`;
   }).join(""):`<div class="muted">Belum ada chapter.</div>`;
   $("dlgList").classList.remove("hidden");
+  ensureEntry();
 }
 $("btnList").onclick=()=>{ if(cur) showChapterList(seriesOf(cur)); };
 $("listItems").onclick=e=>{
+  const del=e.target.closest("button[data-del]");
+  if(del){ // hapus dua langkah: ketuk sekali untuk konfirmasi, lalu ketuk lagi
+    if(!del.classList.contains("armed")){
+      del.classList.add("armed"); del.textContent="Yakin?";
+      setTimeout(()=>{ if(del.isConnected){ del.classList.remove("armed"); del.textContent="Hapus"; } },3000);
+      return;
+    }
+    return removeChapter(+del.dataset.del);
+  }
   const b=e.target.closest("button[data-i]"); if(!b) return;
   $("dlgList").classList.add("hidden");
   openChapter(+b.dataset.i);
 };
-$("listClose").onclick=()=>$("dlgList").classList.add("hidden");
-$("dlgList").onclick=e=>{ if(e.target.id==="dlgList") $("dlgList").classList.add("hidden"); };
+$("listClose").onclick=()=>{ $("dlgList").classList.add("hidden"); leaveEntry(); };
+$("dlgList").onclick=e=>{ if(e.target.id==="dlgList"){ $("dlgList").classList.add("hidden"); leaveEntry(); } };
 function jump(d){
   const list=sameSeries(), p=list.findIndex(x=>x.c===cur)+d;
   if(p>=0&&p<list.length) openChapter(list[p].i);
@@ -331,6 +380,7 @@ function closeReader(){
   revoke(); cur=null; $("pages").innerHTML="";
   $("reader").classList.add("hidden"); $("library").classList.remove("hidden"); $("hdr").classList.remove("hidden");
   render();
+  leaveEntry();
 }
 let lastTop=0;
 window.addEventListener("scroll",()=>{
