@@ -41,6 +41,25 @@
     </div>
   </div>
 </section>
+<div id="dlgUp" class="dlg hidden" role="dialog" aria-modal="true" aria-labelledby="upTitle">
+  <div class="dlg-box">
+    <h2 id="upTitle">Simpan ke seri</h2>
+    <div class="muted" id="upInfo"></div>
+    <label>Seri
+      <select id="upSeries"></select>
+    </label>
+    <label id="upNewWrap">Nama seri baru
+      <input id="upNewName" type="text" maxlength="120" placeholder="mis. Playing ☆ Lovers">
+    </label>
+    <label>Nomor chapter pertama
+      <input id="upNum" type="number" step="any" min="0">
+    </label>
+    <div class="dlg-acts">
+      <button class="ghost" id="upCancel">Batal</button>
+      <button id="upOk">Simpan</button>
+    </div>
+  </div>
+</div>
 <div id="toast" role="status"></div>
 <script src="javascript.js"></script>
 </body>
