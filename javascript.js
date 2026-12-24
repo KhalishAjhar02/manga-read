@@ -111,27 +111,46 @@ $("fileIn").onchange=e=>{ askUpload([...e.target.files]); e.target.value=""; };
 window.addEventListener("dragleave",e=>{if(!e.relatedTarget)$("dropzone").classList.remove("over");});
 window.addEventListener("drop",e=>{e.preventDefault();$("dropzone").classList.remove("over");askUpload([...e.dataTransfer.files]);});
 
-/* ---------- perpustakaan ---------- */
+/* ---------- perpustakaan: satu kartu per seri ---------- */
+function groups(){ // daftar seri, sesuai urutan kemunculan pertama di koleksi
+  const seen=[];
+  for(const c of lib){ const s=seriesOf(c); if(!seen.includes(s)) seen.push(s); }
+  return seen;
+}
+function lastOf(s){ // chapter yang terakhir dibuka dalam seri (atau chapter pertama)
+  const list=seriesChapters(s);
+  if(!list.length) return null;
+  const id=prog["s:"+s];
+  return (list.find(x=>x.c.id===id)||list[0]).c;
+}
 function render(){
   gen++;
   thumbUrls.forEach(u=>URL.revokeObjectURL(u)); thumbUrls=[];
   $("dropzone").classList.toggle("hidden",lib.length>0);
   $("libHead").classList.toggle("hidden",lib.length===0);
-  $("count").textContent=`${lib.length} chapter`;
-  $("grid").innerHTML=lib.map((c,i)=>{
-    const p=prog[c.id];
-    const pct=p===undefined?0:Math.min(100,Math.round((p+1)/c.count*100));
-    return `<article class="card" data-i="${i}">
+  const gs=groups();
+  $("count").textContent=`${gs.length} manga · ${lib.length} chapter`;
+  $("grid").innerHTML=gs.map((s,k)=>{
+    const list=seriesChapters(s), last=lastOf(s);
+    const lastIdx=list.findIndex(x=>x.c===last);
+    const p=last?prog[last.id]:undefined;
+    const pct=p===undefined?0:Math.min(100,Math.round((p+1)/last.count*100));
+    const info=p===undefined
+      ? `${list.length} chapter`
+      : `${list.length} chapter · terakhir Chapter ${chapNum(last)??lastIdx+1} hal ${p+1}`;
+    return `<article class="card" data-s="${esc(s)}">
       <div class="thumb">
-        <span class="ph">${esc((c.title||"?").charAt(0).toUpperCase())}</span>
-        <img data-thumb="${c.id}" alt="">
+        <span class="ph">${esc((s||"?").charAt(0).toUpperCase())}</span>
+        <img data-thumb="${k}" alt="">
+        <button class="cov" data-act="cover" aria-label="Ganti cover">🖼 Cover</button>
         <div class="pbar"><i style="width:${pct}%"></i></div>
       </div>
       <div class="info">
-        <h3 data-title>${esc(c.title)}</h3>
-        <div class="muted">${c.count} hal${p!==undefined?` · terakhir hal ${p+1}`:""}</div>
+        <h3 data-title>${esc(s)}</h3>
+        <div class="muted">${info}</div>
         <div class="acts">
-          <button class="ghost sm" data-act="rename" aria-label="Ganti nama">✎ Nama</button>
+          <button class="ghost sm" data-act="list" aria-label="Daftar chapter">☰ Daftar</button>
+          <button class="ghost sm" data-act="rename" aria-label="Ganti nama seri">✎ Nama</button>
           <button class="ghost sm" data-act="del">Hapus</button>
         </div>
       </div>
@@ -140,25 +159,30 @@ function render(){
   loadThumbs(gen);
 }
 async function loadThumbs(g){
-  for(const c of [...lib]){
-    const b=await sget(`pg:${c.id}:0`);
+  const gs=groups();
+  for(let k=0;k<gs.length;k++){
+    const s=gs[k], first=seriesChapters(s)[0];
+    // cover kustom jika ada; jika tidak, halaman pertama chapter pertama
+    const b=(await sget("cv:"+s))||(first?await sget(`pg:${first.c.id}:0`):undefined);
     if(g!==gen||!b) continue;
     const u=URL.createObjectURL(b); thumbUrls.push(u);
-    const img=document.querySelector(`img[data-thumb="${c.id}"]`);
+    const img=document.querySelector(`img[data-thumb="${k}"]`);
     if(img) img.src=u;
   }
 }
 $("grid").addEventListener("click",async e=>{
   const card=e.target.closest(".card"); if(!card) return;
-  const i=+card.dataset.i;
+  const s=card.dataset.s;
   const btn=e.target.closest("button");
   if(btn){
     e.stopPropagation();
+    if(btn.dataset.act==="list") return showChapterList(s);
+    if(btn.dataset.act==="cover"){ coverFor=s; $("coverIn").click(); return; }
     if(btn.dataset.act==="rename"){
       const h=card.querySelector("h3[data-title]");
       h.contentEditable="true"; h.focus();
       const r=document.createRange(); r.selectNodeContents(h);
-      const s=getSelection(); s.removeAllRanges(); s.addRange(r);
+      const sel=getSelection(); sel.removeAllRanges(); sel.addRange(r);
       return;
     }
     if(btn.dataset.act==="del"){
@@ -167,12 +191,13 @@ $("grid").addEventListener("click",async e=>{
         setTimeout(()=>{ if(btn.isConnected){ delete btn.dataset.armed; btn.textContent="Hapus"; btn.classList.remove("danger"); } },3000);
         return;
       }
-      return removeChapter(i);
+      return removeSeries(s);
     }
     return;
   }
   if(e.target.closest("h3[contenteditable='true']")) return;
-  openChapter(i);
+  const c=lastOf(s);
+  if(c) openChapter(lib.indexOf(c));
 });
 $("grid").addEventListener("keydown",e=>{
   if(e.key==="Enter"&&e.target.matches&&e.target.matches("h3[contenteditable='true']")){e.preventDefault();e.target.blur();}
@@ -181,30 +206,54 @@ $("grid").addEventListener("focusout",async e=>{
   const h=e.target.closest&&e.target.closest("h3[data-title]");
   if(!h||h.contentEditable!=="true") return;
   h.contentEditable="false";
-  const i=+h.closest(".card").dataset.i;
+  const s=h.closest(".card").dataset.s;
   const t=h.textContent.trim();
-  if(t&&t!==lib[i].title){ lib[i].title=t; await sset("library",lib); toast("Nama diubah."); }
-  else h.textContent=lib[i].title;
+  if(t&&t!==s){
+    for(const {c} of seriesChapters(s)) c.series=t;
+    if(prog["s:"+s]!==undefined){ prog["s:"+t]=prog["s:"+s]; delete prog["s:"+s]; saveProg(); }
+    const cv=await sget("cv:"+s);
+    if(cv){ await sset("cv:"+t,cv); await sdel("cv:"+s); }
+    await sset("library",lib);
+    toast("Nama seri diubah.");
+    render();
+  }
+  else h.textContent=s;
 });
-async function removeChapter(i){
-  const c=lib[i];
-  for(let k=0;k<c.count;k++) await sdel(`pg:${c.id}:${k}`);
-  lib.splice(i,1); delete prog[c.id]; saveProg();
+async function removeSeries(s){
+  const list=seriesChapters(s);
+  for(const {c} of list) for(let k=0;k<c.count;k++) await sdel(`pg:${c.id}:${k}`);
+  lib=lib.filter(c=>seriesOf(c)!==s);
+  for(const {c} of list) delete prog[c.id];
+  delete prog["s:"+s]; saveProg();
+  await sdel("cv:"+s);
   await sset("library",lib);
-  render(); toast(`"${c.title}" dihapus.`);
+  render(); toast(`"${s}" dihapus (${list.length} chapter).`);
 }
+/* cover: pilih gambar untuk seri; memilih lagi akan mengganti cover */
+let coverFor=null;
+$("coverIn").onchange=async e=>{
+  const f=e.target.files[0]; e.target.value="";
+  if(!f||coverFor==null) return;
+  if(!/^image\//.test(f.type)&&!IMG.test(f.name)) return toast("File cover harus berupa gambar.");
+  await sset("cv:"+coverFor,f);
+  coverFor=null;
+  toast("Cover diperbarui.");
+  render();
+};
 
 /* ---------- pembaca ---------- */
 function revoke(){ urls.forEach(u=>u&&URL.revokeObjectURL(u)); urls=[]; }
 async function openChapter(i){
-  cur=lib[i]; revoke(); toast("Memuat halaman…",1500);
+  cur=lib[i]; prog["s:"+seriesOf(cur)]=cur.id; saveProg(); // catat chapter terakhir untuk seri ini
+  revoke(); toast("Memuat halaman…",1500);
   const list=[];
   for(let k=0;k<cur.count;k++){ const b=await sget(`pg:${cur.id}:${k}`); list.push(b?URL.createObjectURL(b):""); }
   urls=list;
   idx=Math.max(0,Math.min(cur.count-1,prog[cur.id]||0));
   $("hdr").classList.add("hidden"); $("library").classList.add("hidden");
   $("reader").classList.remove("hidden","ui-off");
-  $("rTitle").textContent=cur.title;
+  const cn=chapNum(cur);
+  $("rTitle").textContent=cn==null?seriesOf(cur):`${seriesOf(cur)} · Chapter ${cn}`;
   renderPages();
 }
 function renderPages(){
@@ -246,16 +295,33 @@ function chapNum(c){
   if(typeof c.num==="number") return c.num;
   const m=(c.title||"").match(/(\d+(?:\.\d+)?)\s*$/); return m?parseFloat(m[1]):null;
 }
-/* chapter lain dalam seri yang sama, urut nomor chapter (jika tidak ada nomor, urut unggah) */
-function sameSeries(){
-  if(!cur) return [];
-  const s=seriesOf(cur);
+/* chapter dalam satu seri, urut nomor chapter (jika tidak ada nomor, urut unggah) */
+function seriesChapters(s){
   return lib.map((c,i)=>({c,i})).filter(x=>seriesOf(x.c)===s).sort((a,b)=>{
     const na=chapNum(a.c), nb=chapNum(b.c);
     if(na!==null&&nb!==null&&na!==nb) return na-nb;
     return a.i-b.i;
   });
 }
+function sameSeries(){ return cur?seriesChapters(seriesOf(cur)):[]; }
+/* daftar chapter satu seri: dibuka dari ☰ di pembaca atau tombol Daftar di kartu */
+function showChapterList(s){
+  const list=seriesChapters(s);
+  $("listTitle").textContent=s;
+  $("listItems").innerHTML=list.length?list.map(({c,i},k)=>{
+    const n=chapNum(c)??k+1; // nomor chapter; jika tidak ada, pakai urutan dalam seri
+    return `<button data-i="${i}"${c===cur?' class="cur"':""}><span>Chapter ${esc(n)}</span></button>`;
+  }).join(""):`<div class="muted">Belum ada chapter.</div>`;
+  $("dlgList").classList.remove("hidden");
+}
+$("btnList").onclick=()=>{ if(cur) showChapterList(seriesOf(cur)); };
+$("listItems").onclick=e=>{
+  const b=e.target.closest("button[data-i]"); if(!b) return;
+  $("dlgList").classList.add("hidden");
+  openChapter(+b.dataset.i);
+};
+$("listClose").onclick=()=>$("dlgList").classList.add("hidden");
+$("dlgList").onclick=e=>{ if(e.target.id==="dlgList") $("dlgList").classList.add("hidden"); };
 function jump(d){
   const list=sameSeries(), p=list.findIndex(x=>x.c===cur)+d;
   if(p>=0&&p<list.length) openChapter(list[p].i);
